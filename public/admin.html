@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DORA AI Admin</title>
+<style>
+body{margin:0;padding:20px;background:#100e20;color:#fff;font-family:Arial}main{max-width:650px;margin:auto}.card{background:#24203b;padding:18px;border-radius:14px;margin:14px 0}input{width:100%;padding:12px;margin:7px 0;box-sizing:border-box;background:#151228;color:white;border:1px solid #62547c;border-radius:9px}button{padding:13px;border:0;border-radius:9px;background:#9064e8;color:white;margin:5px 3px;cursor:pointer}.muted{color:#bbb}
+</style></head>
+<body><main>
+<h1>💜 DORA AI Admin</h1><p class="muted">Panel ini hanya dapat digunakan akun admin.</p>
+<div class="card"><h3>Statistik hari ini</h3><p id="stats">Memuat...</p><button id="refresh">Refresh</button></div>
+<div class="card"><h3>Atur kredit harian pengguna</h3><input id="uid" placeholder="Firebase UID pengguna"><input id="credits" type="number" min="0" max="100" placeholder="Kredit harian (0–100)"><button id="save">Simpan kuota</button></div>
+<div class="card"><h3>Status akun pengguna</h3><input id="disableUid" placeholder="Firebase UID pengguna"><button id="disable">Nonaktifkan</button><button id="enable">Aktifkan kembali</button></div>
+<p id="message"></p><button id="back">Kembali ke aplikasi</button>
+</main>
+<script type="module">
+import {auth,apiFetch} from "./firebase-client.js";
+import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+const $=id=>document.getElementById(id);
+async function stats(){try{const d=await apiFetch("/api/admin/stats");$("stats").textContent=`Pengguna: ${d.totalUsers} | Generasi hari ini: ${d.generationsToday}/${d.globalDailyLimit}`}catch(e){$("stats").textContent=e.message}}
+$("refresh").onclick=stats;
+$("save").onclick=async()=>{try{const d=await apiFetch("/api/admin/quota",{method:"POST",body:JSON.stringify({uid:$("uid").value,credits:Number($("credits").value)})});$("message").textContent="Kuota diperbarui: "+d.dailyCredits}catch(e){$("message").textContent=e.message}};
+async function setDisabled(disabled){try{await apiFetch("/api/admin/disable",{method:"POST",body:JSON.stringify({uid:$("disableUid").value,disabled})});$("message").textContent="Status akun berhasil diubah."}catch(e){$("message").textContent=e.message}}
+$("disable").onclick=()=>setDisabled(true);$("enable").onclick=()=>setDisabled(false);
+$("back").onclick=()=>location.href="/";
+onAuthStateChanged(auth,async user=>{if(!user){location.href="/";return}try{const p=await apiFetch("/api/me");if(p.role!=="admin"){document.body.innerHTML="<h2>Akses ditolak. Halaman khusus admin.</h2>";return}stats()}catch(e){document.body.innerHTML="<h2>"+e.message+"</h2>"}});
+</script></body></html>

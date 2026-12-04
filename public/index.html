@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17152d">
+<title>DORA AI — Video Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#100e20;color:#fff;font-family:Arial,sans-serif}
+header{padding:20px;background:#1d1935;border-bottom:1px solid #393052}
+.logo{font-size:26px;font-weight:800;color:#c6a5ff}.muted{color:#b9b1ce;font-size:13px}
+main{max-width:760px;margin:auto;padding:20px}.card{background:#211d38;border:1px solid #40365e;border-radius:16px;padding:17px;margin:14px 0}
+input,textarea{width:100%;padding:13px;margin:7px 0;border:1px solid #5a4a7e;border-radius:10px;background:#151228;color:#fff;font-size:15px}
+textarea{min-height:120px}button{padding:13px;border:0;border-radius:10px;background:#9064e8;color:white;font-weight:bold;margin:5px 3px 5px 0;cursor:pointer}
+button.secondary{background:#42375e}button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}
+#result{white-space:pre-wrap;line-height:1.65;overflow-wrap:anywhere}
+.hidden{display:none}.pill{color:#d8c8ff;background:#332750;padding:6px 10px;border-radius:20px;font-size:12px}
+</style>
+</head>
+<body>
+<header><div class="logo">✨ DORA AI</div><div class="muted">Your AI Video Creation Studio</div></header>
+<main>
+<section id="login" class="card">
+<h2>Masuk ke DORA AI</h2>
+<button id="google">Masuk dengan Google</button>
+<hr>
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password (minimal 6 karakter)">
+<div class="row"><button id="loginEmail">Masuk</button><button class="secondary" id="register">Daftar email</button></div>
+<p class="muted" id="loginMessage"></p>
+</section>
+<section id="app" class="hidden">
+<div class="card">
+<div class="row"><strong id="welcome">Halo!</strong><span class="pill" id="quota">Memuat kuota...</span></div>
+<p class="muted">Tulis ide, DORA AI akan membuat konsep dan storyboard video.</p>
+<textarea id="idea" maxlength="2000" placeholder="Contoh: Video sinematik seekor kucing menjelajahi kota futuristik..."></textarea>
+<button id="generate">✨ Buat konsep video (3 kredit)</button>
+<p id="status" class="muted"></p>
+</div>
+<div class="card"><h3>🎬 Hasil DORA AI</h3><div id="result">Hasil akan muncul di sini.</div></div>
+<div class="row"><button class="secondary" id="adminButton">Panel Admin</button><button class="secondary" id="logout">Keluar</button></div>
+</section>
+</main>
+<script type="module">
+import {auth,loginGoogle,loginEmail,registerEmail,logout,apiFetch} from "./firebase-client.js";
+import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+
+const $=id=>document.getElementById(id);
+let profile=null;
+$("google").onclick=async()=>{try{await loginGoogle()}catch(e){$("loginMessage").textContent=e.message}};
+$("loginEmail").onclick=async()=>{try{await loginEmail($("email").value,$("password").value)}catch(e){$("loginMessage").textContent=e.message}};
+$("register").onclick=async()=>{try{await registerEmail($("email").value,$("password").value)}catch(e){$("loginMessage").textContent=e.message}};
+$("logout").onclick=logout;
+$("adminButton").onclick=()=>location.href="/admin.html";
+$("generate").onclick=async()=>{
+  const idea=$("idea").value.trim();
+  if(!idea){$("status").textContent="Tulis ide terlebih dahulu.";return}
+  $("generate").disabled=true;$("status").textContent="DORA AI sedang bekerja...";
+  $("result").textContent="";
+  try{
+    const data=await apiFetch("/api/create",{method:"POST",body:JSON.stringify({idea})});
+    $("result").textContent=data.result;
+    $("status").textContent="Berhasil dibuat.";
+    await refreshProfile();
+  }catch(e){$("status").textContent=e.message}
+  finally{$("generate").disabled=false}
+};
+async function refreshProfile(){
+  profile=await apiFetch("/api/me");
+  $("welcome").textContent="Halo, "+(profile.name||"Pengguna DORA")+"!";
+  $("quota").textContent=`Kredit ${profile.creditsRemaining}/${profile.dailyCredits} · Generasi ${profile.generationsRemaining}/${profile.maxGenerations}`;
+  $("adminButton").classList.toggle("hidden",profile.role!=="admin");
+}
+onAuthStateChanged(auth,async user=>{
+  $("login").classList.toggle("hidden",!!user);
+  $("app").classList.toggle("hidden",!user);
+  if(user){try{await refreshProfile()}catch(e){$("status").textContent=e.message}}
+});
+</script>
+</body>
+</html>
