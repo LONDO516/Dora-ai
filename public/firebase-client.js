@@ -14,6 +14,7 @@ const firebaseConfig = {
   projectId: "dora-ai-5eece",
   appId: "SALIN_APP_ID_DARI_FIREBASE"
 };
+
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
