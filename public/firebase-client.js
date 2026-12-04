@@ -9,12 +9,11 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
 
 const firebaseConfig = {
-  apiKey: "ISI_FIREBASE_WEB_API_KEY",
-  authDomain: "ISI_PROJECT_ID.firebaseapp.com",
-  projectId: "ISI_PROJECT_ID",
-  appId: "ISI_FIREBASE_APP_ID"
+  apiKey: "SALIN_API_KEY_DARI_FIREBASE",
+  authDomain: "dora-ai-5eece.firebaseapp.com",
+  projectId: "dora-ai-5eece",
+  appId: "SALIN_APP_ID_DARI_FIREBASE"
 };
-
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
